@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Балбырауын — журнал</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=PT+Serif:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: жылы, салтанатты, бірақ күнделікті жұмысқа ыңғайлы журнал
+   IDEA: киіз үйдің басқұры — көк дала, алтын қошқар мүйіз өрнегі
+   PICTURE: тақырыптағы домбыра және өрнек жолағы
+   COLOUR+TYPE: аспан көгі + алтын + ағаш қоңыр; Yeseva One атауға, Inter мәтінге
+   LAYOUT: бір баған, телефонға бейім */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F5,#0A1A21);--ink:light-dark(#10232C,#E8F1F3);--muted:light-dark(#4E626B,#9DB4BC);--line:light-dark(#D5E0E3,#23414D);--card:light-dark(#FFFFFF,#11252E);--field:light-dark(#FFFFFF,#0D1F27);--fieldb:light-dark(#B9CBD1,#34566384);--sky:#0B5D7A;--sky-d:#08465C;--gold:#D9A21E;--gold-ink:light-dark(#8A5E00,#E8B53A);--ok:light-dark(#1E6E4E,#3FA77B);--no:light-dark(#A12A2A,#E06666);--soft:light-dark(#E6EEF0,#183440);--warn:light-dark(#FFF5DC,#2E2610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+</style>
+<script src="seed.js"></script>
+<script>
+/* Деректер осы браузерде (localStorage) сақталады */
+{
+const KEY='balbyrauyn-db-v1';let data={};
+try{data=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){data={}}
+if(!Object.keys(data).length&&window.SEED){SEED.students.forEach(x=>data['students/'+x.id]={name:x.name,createdAt:new Date().toISOString()});SEED.groups.forEach(g=>{const {id,...d}=g;data['groups/'+id]=d})}
+const subs=new Set();let saveOk=true;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));saveOk=true}catch(e){saveOk=false;throw{code:'quota_exceeded'}}}
+try{persist()}catch(_){setTimeout(()=>{const b=document.getElementById('status');if(b){b.textContent='Бұл браузер деректерді сақтай алмайды (жеке/инкогнито режим болуы мүмкін). Сайтты кәдімгі браузерде ашыңыз.';b.hidden=false}},500)}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const meta={fromCache:false,hasPendingWrites:false};
+function notify(){subs.forEach(f=>{try{f()}catch(_){}})}
+function snap(path){const id=path.split('/').pop();const v=data[path];return{id,exists:!!v,data:()=>v?clone(v):undefined,metadata:meta}}
+function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function dref(path){return{id:path.split('/').pop(),path,
+ get:async()=>snap(path),
+ set:async d=>{data[path]=clone(d);persist();notify()},
+ update:async d=>{if(!data[path])throw{code:'invalid_argument'};Object.assign(data[path],clone(d));persist();notify()},
+ delete:async()=>{delete data[path];persist();notify()},
+ onSnapshot:n=>{const f=()=>n(snap(path));subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}}}
+function cref(c){const depth=c.split('/').length+1;return{path:c,doc:id=>dref(c+'/'+(id||rid())),add:async d=>{const r=dref(c+'/'+rid());await r.set(d);return r},
+ onSnapshot:n=>{const f=()=>{const docs=Object.keys(data).filter(p=>p.startsWith(c+'/')&&p.split('/').length===depth).map(snap);n({docs,size:docs.length,empty:!docs.length,metadata:meta,docChanges:()=>[]})};subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}}}
+const db={doc:dref,collection:cref};
+window.claude={use:async n=>n==='db'?db:n==='user'?{can:async()=>true}:null};
+window.__backup={export:()=>JSON.stringify({app:'balbyrauyn',v:1,savedAt:new Date().toISOString(),data},null,1),
+ import:txt=>{const o=JSON.parse(txt);if(!o||o.app!=='balbyrauyn'||typeof o.data!=='object')throw new Error('bad');data=o.data;persist();notify()}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+}
+</script>
+</head>
+<body>
+<style>
+header{background:radial-gradient(120% 140% at 85% 0%,#127A9C 0%,var(--sky) 45%,var(--sky-d) 100%);color:#fff;position:relative}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 0 4px}
+.brand{font-family:"Yeseva One","PT Serif",serif;font-weight:400;font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0;letter-spacing:.01em;color:#FFF6DE}
+.brand small{display:block;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:#CFE6EE;letter-spacing:.02em;margin-top:8px}
+.dombyra{flex:0 1 300px;width:300px;height:auto;margin:-6px -8px -18px 0;filter:drop-shadow(0 10px 14px rgba(0,0,0,.28))}
+.orn-band{height:26px;background:var(--sky-d) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='26' viewBox='0 0 52 26'%3E%3Cg fill='none' stroke='%23D9A21E' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M26 24V15C26 7 18 3 13 7C9 10 11 16 15 15C18 14 17 10 14 11'/%3E%3Cpath d='M26 15C26 7 34 3 39 7C43 10 41 16 37 15C34 14 35 10 38 11'/%3E%3Cpath d='M0 24.5H52'/%3E%3C/g%3E%3C/svg%3E") repeat-x center/52px 26px;border-top:1px solid rgba(217,162,30,.5)}
+nav{display:flex;gap:2px;overflow-x:auto;position:relative}
+nav button{background:none;border:0;color:#CFE6EE;font:600 15px Inter,sans-serif;padding:12px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:44px}
+nav button:hover{color:#fff}
+nav button[aria-selected="true"]{color:#FFF6DE;border-bottom-color:var(--gold)}
+@media(max-width:600px){.dombyra{width:150px;margin:-4px -12px -10px 0}.top{padding-top:16px}}
+</style>
+<header>
+<div class="wrap">
+<div class="top">
+<h1 class="brand">Балбырауын<small>Домбыра үйірмесі · мұғалім журналы</small></h1>
+<svg class="dombyra" viewBox="0 0 400 150" aria-hidden="true">
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0A15A"/><stop offset=".55" stop-color="#B8692C"/><stop offset="1" stop-color="#6E3A14"/></linearGradient>
+<linearGradient id="neck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A5126"/><stop offset="1" stop-color="#4A2610"/></linearGradient>
+</defs>
+<g id="dom" transform="rotate(-14 200 75)">
+<path d="M160 73C134 38 76 20 42 40C10 59 10 104 42 121C78 140 134 116 160 83Z" fill="url(#wood)"/>
+<path d="M60 44C86 34 128 46 150 70" fill="none" stroke="#F3C98E" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+<g fill="none" stroke="#D9A21E" stroke-width="2.2" stroke-linecap="round">
+<path d="M84 104V96C84 88 76 84 71 88C67 91 69 97 73 96C76 95 75 91 72 92"/>
+<path d="M84 96C84 88 92 84 97 88C101 91 99 97 95 96C92 95 93 91 96 92"/>
+</g>
+<g fill="#3A1C08"><circle cx="104" cy="62" r="2.6"/><circle cx="112" cy="58" r="2.6"/><circle cx="112" cy="67" r="2.6"/><circle cx="120" cy="62" r="2.6"/><circle cx="96" cy="58" r="2"/><circle cx="96" cy="67" r="2"/></g>
+<rect x="156" y="70" width="206" height="13" rx="3" fill="url(#neck)"/>
+<g stroke="#E9D2A8" stroke-width="1.4" opacity=".8"><path d="M182 70v13M204 70v13M224 70v13M243 70v13M261 70v13M278 70v13M294 70v13M309 70v13M323 70v13M336 70v13"/></g>
+<path d="M360 68L394 60L397 92L360 86Z" fill="#5A2F12"/>
+<circle cx="378" cy="57" r="6" fill="#D9A21E"/><circle cx="381" cy="95" r="6" fill="#D9A21E"/>
+<rect x="58" y="66" width="7" height="21" rx="2" fill="#2E1606"/>
+<g stroke="#F7F1E3" stroke-width="1.1"><path d="M60 73.5L364 73.5"/><path d="M60 79.5L364 79.5"/></g>
+</g>
+</svg>
+</div>
+<nav role="tablist" id="tabs">
+<button role="tab" data-tab="att" aria-selected="true">Түгендеу</button>
+<button role="tab" data-tab="sch" aria-selected="false">Кесте</button>
+<button role="tab" data-tab="bonus" aria-selected="false">Бонус</button>
+<button role="tab" data-tab="stu" aria-selected="false">Оқушылар</button>
+<button role="tab" data-tab="set" aria-selected="false">Баптаулар</button>
+</nav>
+</div>
+<div class="orn-band"></div>
+</header>
+<style>
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;color:#FFF6DE;background:radial-gradient(90% 70% at 50% 35%,#127A9C 0%,var(--sky) 45%,#06364A 100%);transition:opacity .7s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .orn-band{position:absolute;left:0;right:0;background-color:transparent}
+#splash .orn-band.t{top:0;transform:scaleY(-1)}#splash .orn-band.b{bottom:0}
+#splash svg{width:min(560px,92vw);height:auto;filter:drop-shadow(0 16px 22px rgba(0,0,0,.35))}
+#splash.play svg{animation:hum .09s linear 50 alternate}
+@keyframes hum{from{transform:translateY(-.8px) rotate(-.15deg)}to{transform:translateY(.8px) rotate(.15deg)}}
+#splash h2{font-size:clamp(40px,9vw,72px);color:#FFF6DE;margin:0;justify-content:center}
+#splash h2::before{display:none}
+#splash p{margin:0;color:#CFE6EE;font-size:16px}
+#splash .go{font:600 18px Inter,sans-serif;background:var(--gold);color:#2A1C00;border:0;border-radius:999px;padding:14px 40px;min-height:52px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+#splash .go:hover{background:#E8B53A}
+#splash .mute{background:none;border:0;color:#CFE6EE;font:500 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px}
+</style>
+<div id="splash" role="dialog" aria-label="Балбырауын — кіру">
+<div class="orn-band t"></div>
+<svg viewBox="0 0 400 150" aria-hidden="true"><use href="#dom"/></svg>
+<h2>Балбырауын</h2>
+<p>Домбыра үйірмесі</p>
+<button class="go" id="sp-go" type="button">Кіру</button>
+<button class="mute" id="sp-mute" type="button">Дыбыссыз кіру</button>
+<div class="orn-band b"></div>
+</div>
+<style>
+main{padding:28px 0 64px}
+h2{font-family:"Yeseva One","PT Serif",serif;font-weight:400;font-size:32px;line-height:1.1;margin:0 0 6px;display:flex;align-items:center;gap:12px}
+h2::before{content:"";flex:none;width:34px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cg fill='none' stroke='%23D9A21E' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M26 24V15C26 7 18 3 13 7C9 10 11 16 15 15C18 14 17 10 14 11'/%3E%3Cpath d='M26 15C26 7 34 3 39 7C43 10 41 16 37 15C34 14 35 10 38 11'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain}
+.sub{color:var(--muted);margin:0 0 20px;font-size:15px;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--fieldb);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{font:600 15px Inter,sans-serif;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;border:1px solid transparent}
+.btn.primary{background:var(--sky);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}.btn.primary:hover{background:var(--sky-d)}
+.btn.ghost{background:var(--card);border-color:var(--fieldb);color:var(--ink)}
+.btn.danger{background:var(--no);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.card.err{border-color:var(--no);box-shadow:0 0 0 1px var(--no)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.name{font-weight:600;font-size:17px}
+.grp{font-size:13px;color:var(--muted)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--fieldb);background:var(--field);color:var(--ink);cursor:pointer}
+.seg button.on-ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button.on-no{background:var(--no);border-color:var(--no);color:#fff}
+.grades button{min-width:44px;padding:8px 0}
+.grades button.on{background:var(--gold);border-color:var(--gold);color:#2A1C00}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.more .full{grid-column:1/-1}
+.req{color:var(--no)}
+.msg{font-size:13px;color:var(--no);margin:6px 0 0}
+.sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:24px 0 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note{font-size:14px;color:var(--muted)}
+.note.ok{color:var(--ok)}.note.bad{color:var(--no)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
+.pill{background:var(--soft);border-radius:999px;padding:4px 12px}
+.tbl{overflow-x:auto;background:var(--card);border-radius:14px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.total{font-weight:700;color:var(--gold-ink);font-size:17px}
+.rank{display:inline-flex;width:32px;height:32px;border-radius:50%;align-items:center;justify-content:center;background:var(--soft);font-weight:700;font-size:14px}
+.rank.r1{background:#E6B23A;color:#2A1C00}.rank.r2{background:#C9D3D6;color:#10232C}.rank.r3{background:#D2925A;color:#2A1300}
+.empty{background:var(--card);border:1px dashed var(--fieldb);border-radius:14px;padding:28px;text-align:center;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-top:10px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;white-space:pre-wrap}
+.banner{background:var(--warn);border:1px solid #E1BE6A;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+</style>
+<main class="wrap">
+<div id="status" class="banner" hidden></div>
+
+<section id="v-att">
+<h2>Түгендеу</h2>
+<p class="sub">Күнді таңдаңыз, сол күнгі топ шығады. Топтың күйі мен үй жұмысын жазып, оқушыларды белгілеңіз.</p>
+<div class="bar">
+<label class="f">Сабақ күні<input type="date" id="att-date"></label>
+<span class="pill" id="att-day" style="padding:10px 14px"></span>
+</div>
+<div class="chips" id="att-week" role="group" aria-label="Апта күні"></div>
+<div class="chips" id="att-groups"></div>
+<div id="att-body"></div>
+</section>
+
+<section id="v-sch" hidden>
+<h2>Кесте және топтар</h2>
+<p class="sub">Әр топтың күйін осы жерде жазып отырыңыз. Оқушыны топқа қосу немесе шығару да осында.</p>
+<details class="card" style="margin-bottom:18px"><summary style="font-weight:600;cursor:pointer;min-height:28px">+ Жаңа топ қосу</summary>
+<form id="g-add" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px">
+<label class="f">Күні<select id="g-day"></select></label>
+<label class="f">Басталуы<input type="time" id="g-start" value="09:00" required></label>
+<label class="f">Аяқталуы<input type="time" id="g-end" value="10:00" required></label>
+<label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="g-ind" style="min-height:0;width:20px;height:20px"> Жеке сабақ</label>
+<button class="btn primary" type="submit">Қосу</button>
+</form></details>
+<div id="sch-out"></div>
+</section>
+
+<section id="v-bonus" hidden>
+<h2>Бонус</h2>
+<p class="sub" id="bonus-rule"></p>
+<div class="bar">
+<label class="f">Кезең<select id="b-period"><option value="month">Осы ай</option><option value="prev">Өткен ай</option><option value="all">Барлық уақыт</option></select></label>
+<label class="f">Топ<select id="b-group"></select></label>
+</div>
+<div id="bonus-out"></div>
+</section>
+
+<section id="v-stu" hidden>
+<h2>Оқушылар</h2>
+<p class="sub">Барлық оқушы. Топқа қосу «Кесте» бөлімінде.</p>
+<form class="card" id="add-form" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px">
+<label class="f" style="flex:2 1 220px">Аты-жөні<input id="add-name" required></label>
+<button class="btn primary" type="submit">Қосу</button>
+</form>
+<label class="f" style="margin-bottom:14px;max-width:320px">Іздеу<input id="stu-q" type="search" placeholder="Аты бойынша"></label>
+<div class="list" id="stu-list"></div>
+</section>
+
+<section id="v-set" hidden>
+<h2>Баптаулар</h2>
+<p class="sub">Бонус осы ережемен есептеледі. Өзгертсеңіз, барлық бонус қайта есептеледі.</p>
+<form class="card" id="set-form" style="display:flex;flex-direction:column;gap:14px;max-width:440px">
+<label class="f">Келгені үшін балл<input type="number" id="s-present" min="0" step="1"></label>
+<label class="f">Келмегені үшін балл (айып болса, минуспен)<input type="number" id="s-absent" step="1"></label>
+<label class="f">Бағаның әр ұпайы үшін балл (баға 1–5)<input type="number" id="s-grade" min="0" step="1"></label>
+<div><button class="btn primary" type="submit">Сақтау</button> <span class="note" id="set-note"></span></div>
+</form>
+<div class="card" style="max-width:440px;margin-top:18px;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:18px">Резервтік көшірме</h3>
+<p class="note" style="margin:0">Деректер тек осы браузерде сақталады. Айына бір рет көшірме жүктеп алып, сақтап қойыңыз. Басқа телефонға көшіргенде де осы файл керек.</p>
+<p class="note" id="bk-last" style="margin:0"></p>
+<div class="row" style="justify-content:flex-start;gap:8px">
+<button class="btn primary" type="button" id="bk-save">Көшірмені жүктеп алу</button>
+<label class="btn ghost" style="display:inline-flex;align-items:center">Көшірмеден қалпына келтіру<input type="file" id="bk-file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+</div>
+<div id="bk-confirm" class="row" style="justify-content:flex-start;gap:8px" hidden><span class="note bad">Қазіргі деректердің орнына файлдағы деректер жазылады. Жалғастыру керек пе?</span><button class="btn danger" type="button" id="bk-yes">Иә, қалпына келтіру</button><button class="btn ghost" type="button" id="bk-no">Жоқ</button></div>
+<p class="note" id="bk-note" style="margin:0"></p>
+</div>
+</section>
+</main>
+<datalist id="names-dl"></datalist>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--fieldb);background:var(--card);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--gold-ink);margin-left:6px;vertical-align:middle}
+.day{margin:26px 0 10px;font-family:"Yeseva One","PT Serif",serif;font-size:22px;font-weight:400}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.gtime{font-size:19px;font-weight:700;white-space:nowrap}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mem span{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:999px;padding:2px 2px 2px 12px;font-size:14px}
+.mem button{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.mem button:hover{background:var(--line);color:var(--no)}
+.kuy{font-size:15px;margin:4px 0}.kuy b{color:var(--gold-ink)}
+.gform{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.inline{display:flex;gap:8px}.inline input{flex:1}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+function el(tag,props,kids){const e=document.createElement(tag);if(props)for(const k in props){const v=props[k];if(v==null||v===false)continue;if(k==='text')e.textContent=v;else if(k==='class')e.className=v;else if(k==='value')e.value=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}(kids||[]).forEach(c=>c!=null&&e.append(c));return e}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const DAYS=['Дүйсенбі','Сейсенбі','Сәрсенбі','Бейсенбі','Жұма','Сенбі','Жексенбі'];
+const DS=['Дс','Сс','Ср','Бс','Жм','Сб','Жс'];
+function dayOf(date){const [y,m,d]=date.split('-').map(Number);return (new Date(y,m-1,d).getDay()+6)%7+1}
+const kk=(a,b)=>a.localeCompare(b,'kk');
+
+const S={db:null,canWrite:true,stu:{},groups:[],ses:{},set:{present:10,absent:0,grade:2},tab:'att',date:ymd(new Date()),gid:null,draft:null,dirty:false,loaded:false,pending:false,errs:{}};
+const stuList=()=>Object.values(S.stu).sort((a,b)=>kk(a.name,b.name));
+const gLabel=g=>DS[g.day-1]+' '+g.start+(g.ind?' · жеке':'');
+const gById=id=>S.groups.find(g=>g.id===id);
+const groupsOf=sid=>S.groups.filter(g=>(g.members||[]).includes(sid));
+function status(t){const b=$('#status');b.textContent=t||'';b.hidden=!t}
+function flash(t){status(t);setTimeout(()=>status(S.canWrite?'':'Сіз тек көре аласыз — белгілеуді мұғалім жасайды.'),4000)}
+async function w(fn,errText){if(!S.db)return false;try{await fn();return true}catch(e){flash(e&&e.code==='invalid_argument'?'Сізде өзгерту құқығы жоқ':(errText||'Сақталмады, қайталап көріңіз'));return false}}
+
+/* tabs */
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;S.tab=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['att','sch','bonus','stu','set'].forEach(t=>$('#v-'+t).hidden=t!==S.tab);render(true)});
+document.querySelector('main').addEventListener('focusout',()=>setTimeout(()=>{if(S.pending&&!typing())render(true)},0));
+function typing(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='date'&&a.type!=='checkbox'&&document.querySelector('main').contains(a)}
+function render(force){if(!force&&typing()){S.pending=true;return}S.pending=false;({att:rAtt,sch:rSch,bonus:rBonus,stu:rStu,set:rSet})[S.tab]();$('#names-dl').replaceChildren(...stuList().map(s=>el('option',{value:s.name})))}
+
+/* ---------- attendance ---------- */
+function sesId(){return S.date+'_'+S.gid}
+function resetDraft(){const g=gById(S.gid);if(!g){S.draft=null;return}const ses=S.ses[sesId()];S.draft={kuy:ses?ses.kuy||'':g.kuy||'',hw:ses?ses.hw||'':'',marks:{}};(g.members||[]).forEach(id=>{const m=ses&&ses.marks&&ses.marks[id];S.draft.marks[id]=m?{...m}:{present:null,grade:0}});S.dirty=false;S.errs={}}
+function touch(){S.dirty=true;const n=$('#att-note');if(n){n.textContent='Сақталмаған өзгерістер бар';n.className='note'}}
+function rAtt(){
+$('#att-date').value=S.date;const dn=dayOf(S.date);$('#att-day').textContent=DAYS[dn-1];
+{const [y,m,dd]=S.date.split('-').map(Number);const base=new Date(y,m-1,dd);base.setDate(base.getDate()-(dn-1));
+$('#att-week').replaceChildren(...DS.map((n,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);const v=ymd(d);return el('button',{type:'button',class:'chip'+(v===S.date?' on':''),'aria-pressed':String(v===S.date),'aria-label':DAYS[i]+', '+d.getDate(),text:n+' '+d.getDate(),onclick:()=>{if(S.dirty&&!confirmLeave())return;S.date=v;S.gid=null;S.draft=null;S.dirty=false;rAtt()}})}))}
+const todays=S.groups.filter(g=>g.day===dn).sort((a,b)=>a.start.localeCompare(b.start));
+if(!S.gid||!todays.some(g=>g.id===S.gid)){S.gid=todays[0]?todays[0].id:null;resetDraft()}
+$('#att-groups').replaceChildren(...todays.map(g=>el('button',{type:'button',class:'chip'+(g.id===S.gid?' on':''),'aria-pressed':String(g.id===S.gid),text:g.start+'–'+g.end+(g.ind?' · жеке':''),onclick:()=>{if(S.gid===g.id)return;S.gid=g.id;resetDraft();rAtt()}})));
+const body=$('#att-body');
+if(!S.loaded){body.replaceChildren(el('div',{class:'empty',text:'Жүктелуде…'}));return}
+if(!todays.length){body.replaceChildren(el('div',{class:'empty',text:'Бұл күні сабақ жоқ. Басқа күнді таңдаңыз.'}));return}
+const g=gById(S.gid);if(!S.draft)resetDraft();const D=S.draft;
+const ids=(g.members||[]).filter(id=>S.stu[id]).sort((a,b)=>kk(S.stu[a].name,S.stu[b].name));
+let p=0,a=0;ids.forEach(id=>{const m=D.marks[id]||(D.marks[id]={present:null,grade:0});if(m.present===true)p++;else if(m.present===false)a++});
+const kuy=el('input',{value:D.kuy,placeholder:'мыс. Құрманғазы — «Балбырауын»',oninput:e=>{D.kuy=e.target.value;touch()}});
+const hw=el('textarea',{placeholder:'Келесі сабаққа не дайындайды?',oninput:e=>{D.hw=e.target.value;touch()}});hw.value=D.hw;
+const head=el('div',{class:'card'+(S.errs.top?' err':''),style:'margin-bottom:14px'},[
+el('div',{class:'row'},[el('div',{class:'gtime',text:DAYS[g.day-1]+', '+g.start+'–'+g.end}),el('div',{class:'stats'},[el('span',{class:'pill',text:'Келді: '+p}),el('span',{class:'pill',text:'Келмеді: '+a}),el('span',{class:'pill',text:'Белгісіз: '+(ids.length-p-a)})])]),
+el('div',{class:'more'},[el('label',{class:'f'},[el('span',{},['Топтың күйі ',el('span',{class:'req',text:'*'})]),kuy]),el('label',{class:'f'},[el('span',{},['Үй жұмысы ',el('span',{class:'req',text:'*'})]),hw])]),
+S.errs.top?el('p',{class:'msg',text:S.errs.top}):null]);
+const list=el('div',{class:'list'},ids.length?ids.map(id=>{const s=S.stu[id],m=D.marks[id];
+const card=el('div',{class:'card'},[el('div',{class:'row'},[el('div',{class:'name',text:s.name}),el('div',{class:'seg',role:'group','aria-label':'Қатысуы: '+s.name},[
+el('button',{type:'button',class:m.present===true?'on-ok':'','aria-pressed':String(m.present===true),text:'Келді',onclick:()=>{m.present=true;touch();rAtt()}}),
+el('button',{type:'button',class:m.present===false?'on-no':'','aria-pressed':String(m.present===false),text:'Келмеді',onclick:()=>{m.present=false;m.grade=0;touch();rAtt()}})])])]);
+if(m.present===true)card.append(el('div',{class:'row',style:'margin-top:12px;justify-content:flex-start'},[el('span',{class:'grp',text:'Баға:'}),el('div',{class:'seg grades',role:'group','aria-label':'Баға: '+s.name},[1,2,3,4,5].map(n=>el('button',{type:'button',class:m.grade===n?'on':'','aria-pressed':String(m.grade===n),text:String(n),onclick:()=>{m.grade=m.grade===n?0:n;touch();rAtt()}})))]));
+return card}):[el('div',{class:'empty',text:'Бұл топта оқушы жоқ. «Кесте» бөлімінен қосыңыз.'})]);
+const bar=el('div',{class:'sticky'},[el('button',{class:'btn ghost',type:'button',text:'Барлығы келді',onclick:()=>{ids.forEach(id=>{if(D.marks[id].present!==true)D.marks[id].present=true});touch();rAtt()}}),el('button',{class:'btn primary',type:'button',id:'att-save',text:'Сақтау',disabled:!S.canWrite,onclick:saveAtt}),el('span',{class:'note',id:'att-note',text:S.dirty?'Сақталмаған өзгерістер бар':(S.ses[sesId()]?'Бұл сабақ сақталған — өзгертуге болады':'')})]);
+body.replaceChildren(head,list,bar);
+}
+function confirmLeave(){return true}
+function pickDate(e){const v=e.target.value;if(!v||v===S.date)return;S.date=v;S.gid=null;S.draft=null;S.dirty=false;rAtt()}
+$('#att-date').addEventListener('change',pickDate);$('#att-date').addEventListener('input',pickDate);$('#att-date').addEventListener('blur',pickDate);
+let saving=false;
+async function saveAtt(){
+if(saving)return;const D=S.draft,g=gById(S.gid);if(!D||!g)return;
+S.errs={};const anyP=Object.values(D.marks).some(m=>m.present===true);
+if(anyP){const miss=[];if(!D.kuy.trim())miss.push('топтың күйі');if(!D.hw.trim())miss.push('үй жұмысы');if(miss.length){S.errs.top='Толтырыңыз: '+miss.join(', ');rAtt();const n=$('#att-note');n.textContent='Күй мен үй жұмысы міндетті';n.className='note bad';return}}
+const marks={};for(const id in D.marks){const m=D.marks[id];if(m.present!==null)marks[id]={present:m.present,grade:m.present?m.grade||0:0}}
+saving=true;$('#att-save').disabled=true;$('#att-note').textContent='Сақталуда…';
+const ok=await w(async()=>{await S.db.collection('sessions').doc(sesId()).set({date:S.date,gid:g.id,kuy:D.kuy.trim(),hw:D.hw.trim(),marks,updatedAt:new Date().toISOString()});
+if(anyP&&S.date>=(g.lastDate||''))await S.db.collection('groups').doc(g.id).update({kuy:D.kuy.trim(),hw:D.hw.trim(),lastDate:S.date})});
+saving=false;if(ok){S.dirty=false;rAtt();const n=$('#att-note');n.textContent='Сақталды ✓';n.className='note ok'}else rAtt();
+}
+
+/* ---------- schedule / groups ---------- */
+$('#g-day').replaceChildren(...DAYS.map((d,i)=>el('option',{value:String(i+1),text:d})));
+$('#g-add').addEventListener('submit',async e=>{e.preventDefault();const day=Number($('#g-day').value),start=$('#g-start').value,end=$('#g-end').value;if(!start||!end)return;
+const id='d'+day+'-'+start.replace(':','')+($('#g-ind').checked?'-j':'');if(gById(id)){flash('Бұл уақытта топ бар');return}
+if(await w(()=>S.db.collection('groups').doc(id).set({day,start,end,ind:$('#g-ind').checked,members:[],kuy:'',hw:'',lastDate:''})))e.target.closest('details').open=false});
+const delG={};
+async function addMember(g,name){name=name.trim();if(!name)return;let s=stuList().find(x=>x.name.toLowerCase()===name.toLowerCase());
+await w(async()=>{if(!s){const ref=S.db.collection('students').doc();await ref.set({name,createdAt:new Date().toISOString()});s={id:ref.id}}
+if(!(g.members||[]).includes(s.id))await S.db.collection('groups').doc(g.id).update({members:[...(g.members||[]),s.id]})})}
+function gCard(g){
+const mem=(g.members||[]).filter(id=>S.stu[id]).sort((a,b)=>kk(S.stu[a].name,S.stu[b].name));
+const card=el('div',{class:'card'},[el('div',{class:'row'},[el('div',{class:'gtime'},[g.start+'–'+g.end,g.ind?el('span',{class:'tag',text:'жеке'}):null]),el('span',{class:'grp',text:mem.length+' оқушы'})]),
+el('p',{class:'kuy'},['Күйі: ',el('b',{text:g.kuy||'— жазылмаған'})]),g.hw?el('p',{class:'kuy',style:'color:var(--muted)',text:'Үй жұмысы: '+g.hw}):null,
+el('div',{class:'mem'},mem.map(id=>el('span',{},[S.stu[id].name,S.canWrite?el('button',{type:'button','aria-label':S.stu[id].name+' — топтан шығару',text:'×',onclick:()=>w(()=>S.db.collection('groups').doc(g.id).update({members:g.members.filter(x=>x!==id)}))}):null])))]);
+if(!S.canWrite)return card;
+const nm=el('input',{list:'names-dl',placeholder:'Оқушының аты','aria-label':'Топқа оқушы қосу'});
+const k=el('input',{value:g.kuy||'','aria-label':'Топтың күйі'}),h=el('textarea',{'aria-label':'Үй жұмысы'});h.value=g.hw||'';
+card.append(el('form',{class:'inline',onsubmit:async e=>{e.preventDefault();await addMember(g,nm.value);nm.value=''}},[nm,el('button',{class:'btn ghost',type:'submit',text:'Қосу'})]),
+el('form',{class:'gform',onsubmit:async e=>{e.preventDefault();if(await w(()=>S.db.collection('groups').doc(g.id).update({kuy:k.value.trim(),hw:h.value.trim()})))flash('Топтың күйі сақталды ✓')}},[
+el('label',{class:'f'},['Топтың күйі',k]),el('label',{class:'f'},['Үй жұмысы',h]),
+el('div',{class:'row',style:'justify-content:flex-start'},[el('button',{class:'btn primary',type:'submit',text:'Сақтау'}),
+delG[g.id]?el('span',{class:'row',style:'gap:8px'},[el('button',{class:'btn danger',type:'button',text:'Иә, топты өшіру',onclick:()=>{delete delG[g.id];w(()=>S.db.collection('groups').doc(g.id).delete())}}),el('button',{class:'btn ghost',type:'button',text:'Жоқ',onclick:()=>{delete delG[g.id];rSch()}})])
+:el('button',{class:'btn ghost',type:'button',text:'Топты өшіру',onclick:()=>{delG[g.id]=true;rSch()}})])]));
+return card}
+function rSch(){const out=$('#sch-out');if(!S.loaded){out.replaceChildren(el('div',{class:'empty',text:'Жүктелуде…'}));return}
+$('#g-add').hidden=!S.canWrite;
+const parts=[];for(let d=1;d<=7;d++){const gs=S.groups.filter(g=>g.day===d).sort((a,b)=>a.start.localeCompare(b.start));if(!gs.length)continue;parts.push(el('h3',{class:'day',text:DAYS[d-1]}),el('div',{class:'ggrid'},gs.map(gCard)))}
+out.replaceChildren(...(parts.length?parts:[el('div',{class:'empty',text:'Әзірге топ жоқ.'})]))}
+
+/* ---------- bonus ---------- */
+function inPeriod(date,p){if(p==='all')return true;const d=new Date();let y=d.getFullYear(),m=d.getMonth()+1;if(p==='prev'){m--;if(!m){m=12;y--}}return date.startsWith(y+'-'+String(m).padStart(2,'0'))}
+function rBonus(){const st=S.set;
+$('#bonus-rule').textContent='Келгені үшін +'+st.present+' балл'+(st.absent?', келмегені үшін '+st.absent:'')+', бағаның әр ұпайы үшін +'+st.grade+' балл. Автоматты есептеледі.';
+const bg=$('#b-group'),cur=bg.value;const gs=[...S.groups].sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
+bg.replaceChildren(el('option',{value:'',text:'Барлық оқушы'}),...gs.map(g=>el('option',{value:g.id,text:gLabel(g)})));bg.value=gs.some(g=>g.id===cur)?cur:'';
+const p=$('#b-period').value,G=gById(bg.value);let studs=stuList();if(G)studs=studs.filter(s=>(G.members||[]).includes(s.id));
+const out=$('#bonus-out');if(!studs.length){out.replaceChildren(el('div',{class:'empty',text:'Оқушы жоқ.'}));return}
+const R={};studs.forEach(s=>R[s.id]={s,came:0,missed:0,gs:0,gc:0});
+Object.values(S.ses).forEach(x=>{if(!x.date||!inPeriod(x.date,p))return;for(const id in x.marks||{}){const r=R[id];if(!r)continue;const m=x.marks[id];if(m.present){r.came++;if(m.grade){r.gs+=m.grade;r.gc++}}else r.missed++}});
+const rows=Object.values(R);rows.forEach(r=>{r.att=r.came*st.present+r.missed*st.absent;r.gp=r.gs*st.grade;r.total=r.att+r.gp});
+rows.sort((a,b)=>b.total-a.total||kk(a.s.name,b.s.name));
+out.replaceChildren(el('div',{class:'tbl'},[el('table',{},[el('thead',{},[el('tr',{},['#','Оқушы','Келді','Қатысу балы','Орташа баға','Баға балы','Барлық бонус'].map((h,i)=>el('th',{class:i>=2?'num':null,text:h})))]),
+el('tbody',{},rows.map((r,i)=>el('tr',{},[el('td',{},[el('span',{class:'rank'+(i<3&&r.total>0?' r'+(i+1):''),text:String(i+1)})]),el('td',{class:'name',style:'font-size:15px',text:r.s.name}),
+el('td',{class:'num',text:r.came+' / '+(r.came+r.missed)}),el('td',{class:'num',text:String(r.att)}),el('td',{class:'num',text:r.gc?(r.gs/r.gc).toFixed(1):'—'}),el('td',{class:'num',text:String(r.gp)}),el('td',{class:'num total',text:String(r.total)})])))])]))}
+$('#b-period').addEventListener('change',rBonus);$('#b-group').addEventListener('change',rBonus);
+
+/* ---------- students ---------- */
+const edit={},del={};
+function rStu(){const list=$('#stu-list');$('#add-form').hidden=!S.canWrite;
+if(!S.loaded){list.replaceChildren(el('div',{class:'empty',text:'Жүктелуде…'}));return}
+const q=$('#stu-q').value.trim().toLowerCase();const studs=stuList().filter(s=>!q||s.name.toLowerCase().includes(q));
+if(!studs.length){list.replaceChildren(el('div',{class:'empty',text:q?'Табылмады.':'Әзірге оқушы жоқ.'}));return}
+list.replaceChildren(...studs.map(s=>{const gs=groupsOf(s.id).sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
+if(edit[s.id]){const n=el('input',{value:s.name,required:true,'aria-label':'Аты-жөні'});return el('form',{class:'card inline',onsubmit:async e=>{e.preventDefault();const v=n.value.trim();if(v&&await w(()=>S.db.collection('students').doc(s.id).update({name:v}))){delete edit[s.id];rStu()}}},[n,el('button',{class:'btn primary',type:'submit',text:'Сақтау'}),el('button',{class:'btn ghost',type:'button',text:'Болдырмау',onclick:()=>{delete edit[s.id];rStu()}})])}
+const act=!S.canWrite?null:del[s.id]?el('div',{class:'row',style:'gap:8px'},[el('span',{class:'note',text:'Өшіру керек пе?'}),el('button',{class:'btn danger',type:'button',text:'Иә',onclick:async()=>{delete del[s.id];await w(async()=>{for(const g of groupsOf(s.id))await S.db.collection('groups').doc(g.id).update({members:g.members.filter(x=>x!==s.id)});await S.db.collection('students').doc(s.id).delete()})}}),el('button',{class:'btn ghost',type:'button',text:'Жоқ',onclick:()=>{delete del[s.id];rStu()}})])
+:el('div',{class:'row',style:'gap:8px'},[el('button',{class:'btn ghost',type:'button',text:'Өңдеу',onclick:()=>{edit[s.id]=true;rStu()}}),el('button',{class:'btn ghost',type:'button',text:'Өшіру',onclick:()=>{del[s.id]=true;rStu()}})]);
+return el('div',{class:'card'},[el('div',{class:'row'},[el('div',{class:'name',text:s.name}),act]),
+el('dl',{class:'kv'},gs.length?gs.flatMap(g=>[el('dt',{text:gLabel(g)}),el('dd',{text:g.kuy||'— күйі жазылмаған'})]):[el('dt',{text:'Топ'}),el('dd',{text:'— топқа қосылмаған'})])])}))}
+$('#stu-q').addEventListener('input',()=>{S.pending=false;rStu()});
+$('#add-form').addEventListener('submit',async e=>{e.preventDefault();const name=$('#add-name').value.trim();if(!name)return;if(await w(()=>S.db.collection('students').add({name,createdAt:new Date().toISOString()}))){$('#add-name').value=''}});
+
+/* ---------- settings ---------- */
+function rSet(){$('#s-present').value=S.set.present;$('#s-absent').value=S.set.absent;$('#s-grade').value=S.set.grade}
+$('#set-form').addEventListener('submit',async e=>{e.preventDefault();const v={present:Number($('#s-present').value)||0,absent:Number($('#s-absent').value)||0,grade:Number($('#s-grade').value)||0};
+if(await w(()=>S.db.doc('settings/main').set(v))){$('#set-note').textContent='Сақталды ✓';$('#set-note').className='note ok'}});
+
+/* ---------- data ---------- */
+render(true);
+(async()=>{
+const db=await claude.use('db');
+if(!db){status('Деректер қоймасы қолжетімсіз. Кіріп тұрғаныңызды тексеріңіз.');S.loaded=true;render(true);return}
+S.db=db;
+try{const u=await claude.use('user');if(u&&await u.can('data.write')===false){S.canWrite=false;$('#set-form').querySelectorAll('input,button').forEach(x=>x.disabled=true);status('Сіз тек көре аласыз — белгілеуді мұғалім жасайды.')}}catch(_){}
+const timer=setTimeout(()=>status('Деректер әлі жүктелмеді — интернетті тексеріңіз.'),10000);
+let got={s:false,g:false};
+function arrived(k,snap){got[k]=true;if(got.s&&got.g){S.loaded=true;if(!snap.metadata.fromCache){clearTimeout(timer);if(S.canWrite)status('')}}}
+function after(){if(!S.dirty){S.draft=null}if(S.tab==='att'&&S.dirty)return;render()}
+db.collection('students').onSnapshot(snap=>{const m={};snap.docs.forEach(d=>m[d.id]={id:d.id,...d.data()});S.stu=m;arrived('s',snap);after()},()=>{clearTimeout(timer);status('Оқушылар жүктелмеді.')});
+db.collection('groups').onSnapshot(snap=>{S.groups=snap.docs.map(d=>({id:d.id,...d.data()}));arrived('g',snap);after()},()=>status('Топтар жүктелмеді.'));
+db.collection('sessions').onSnapshot(snap=>{const m={};snap.docs.forEach(d=>m[d.id]=d.data());S.ses=m;after()},()=>status('Сабақтар жүктелмеді.'));
+db.doc('settings/main').onSnapshot(d=>{if(d.exists){const v=d.data();S.set={present:v.present??10,absent:v.absent??0,grade:v.grade??2}}if(S.tab!=='att')render()},()=>{});
+})();
+}
+</script>
+<script>
+{
+const note=document.getElementById('bk-note'),last=document.getElementById('bk-last');
+function showLast(){let t='';try{t=localStorage.getItem('balbyrauyn-last-backup')||''}catch(_){}last.textContent=t?'Соңғы көшірме: '+t:'Әлі көшірме алынбаған.'}
+showLast();
+document.getElementById('bk-save').addEventListener('click',()=>{const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const blob=new Blob([window.__backup.export()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='balbyrauyn-koshirme-'+day+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+try{localStorage.setItem('balbyrauyn-last-backup',day)}catch(_){}showLast();note.textContent='Көшірме жүктелді ✓';note.className='note ok'});
+let pending=null;const conf=document.getElementById('bk-confirm');
+document.getElementById('bk-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;pending=await f.text();conf.hidden=false;note.textContent=''});
+document.getElementById('bk-no').addEventListener('click',()=>{pending=null;conf.hidden=true});
+document.getElementById('bk-yes').addEventListener('click',()=>{conf.hidden=true;try{window.__backup.import(pending);note.textContent='Деректер қалпына келтірілді ✓';note.className='note ok'}catch(_){note.textContent='Бұл файл «Балбырауын» көшірмесі емес';note.className='note bad'}pending=null});
+}
+</script>
+<script>
+{
+const sp=document.getElementById('splash');
+let seen=false;try{seen=sessionStorage.getItem('bb-splash')==='1'}catch(_){}
+if(seen)sp.remove();
+function close(ms){try{sessionStorage.setItem('bb-splash','1')}catch(_){}setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),800)},ms)}
+function pluck(ctx,out,f,t0,gain){const sr=ctx.sampleRate,len=Math.floor(sr*2.2),buf=ctx.createBuffer(1,len,sr),d=buf.getChannelData(0),N=Math.round(sr/f),line=new Float32Array(N);for(let i=0;i<N;i++)line[i]=Math.random()*2-1;let p=0;for(let i=0;i<len;i++){const a=line[p],b=line[(p+1)%N];d[i]=a;line[p]=0.4985*(a+b);p=(p+1)%N}const src=ctx.createBufferSource();src.buffer=buf;const g=ctx.createGain();g.gain.value=gain;src.connect(g).connect(out);src.start(t0)}
+function play(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC();const out=ctx.createGain();out.gain.setValueAtTime(0.9,ctx.currentTime);out.gain.setValueAtTime(0.9,ctx.currentTime+2.5);out.gain.linearRampToValueAtTime(0,ctx.currentTime+3.2);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;out.connect(lp).connect(ctx.destination);
+const D3=146.83,G3=196,A3=220,C4=261.63,D4=293.66;
+const pat=[[D3,G3,0],[D3,G3,.22],[D3,A3,.44],[D3,G3,.66],[D3,C4,.99],[D3,A3,1.21],[D3,G3,1.43],[D3,D4,1.76],[D3,C4,1.98],[D3,G3,2.2]];
+const t=ctx.currentTime+0.05;pat.forEach(([lo,hi,at],i)=>{const down=i%2===0;pluck(ctx,out,down?lo:hi,t+at,0.32);pluck(ctx,out,down?hi:lo,t+at+0.014,0.28)})}
+const clip=new Audio('balbyrauyn.mp3');clip.preload='auto';
+document.getElementById('sp-go').addEventListener('click',()=>{sp.classList.add('play');const p=clip.play();if(p&&p.then){p.then(()=>close(4400)).catch(()=>{try{play()}catch(_){}close(2600)})}else close(4400)});
+document.getElementById('sp-mute').addEventListener('click',()=>close(0));
+}
+</script>
+</body>
+</html>
